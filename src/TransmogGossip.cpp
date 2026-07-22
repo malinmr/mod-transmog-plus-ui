@@ -1,4 +1,5 @@
 #include "Transmog.h"
+#include "TransmogAddonProtocol.h"
 #include "Chat.h"
 #include "ScriptedGossip.h"
 #include <algorithm>
@@ -10,46 +11,6 @@
 
 namespace
 {
-    std::vector<ItemTemplate const*> GetValidAppearances(Player* player, ItemTemplate const* targetTemplate, uint8 slot)
-    {
-        std::vector<ItemTemplate const*> result;
-        uint32 accountId = player->GetSession()->GetAccountId();
-
-        std::shared_lock<std::shared_mutex> lock(sTransmog->collectionMutex);
-        auto accountIt = sTransmog->collectionCache.find(accountId);
-        if (accountIt == sTransmog->collectionCache.end())
-            return result;
-
-        for (uint32 itemId : accountIt->second)
-        {
-            ItemTemplate const* sourceTemplate = sObjectMgr->GetItemTemplate(itemId);
-            if (!sourceTemplate)
-                continue;
-
-            if (targetTemplate)
-            {
-                if (TransmogRules_CanTransmogrifyItemWithItem(player, targetTemplate, sourceTemplate))
-                    result.push_back(sourceTemplate);
-            }
-            else
-            {
-                if (TransmogRules_SuitableForTransmogrification(player, sourceTemplate) && TransmogRules_ItemFitsInSlot(sourceTemplate, slot))
-                    result.push_back(sourceTemplate);
-            }
-        }
-
-        std::sort(result.begin(), result.end(), [](ItemTemplate const* a, ItemTemplate const* b)
-        {
-            int qa = 7 - a->Quality;
-            int qb = 7 - b->Quality;
-            if (qa != qb)
-                return qa < qb;
-            return a->Name1 < b->Name1;
-        });
-
-        return result;
-    }
-
     uint32 GetApplyCost(uint32 fakeEntry)
     {
         if (fakeEntry == HIDDEN_ITEM_ID && sTransmog->HiddenTransmogIsFree)
@@ -105,6 +66,11 @@ public:
     {
         WorldSession* session = player->GetSession();
         sTransmog->ClearSelection(player->GetGUID());
+
+        // If the client has the Transmog overlay addon loaded, this tells
+        // it to hide the gossip frame and take over. Players without the
+        // addon simply never react to it and see the gossip menu below.
+        TransmogAddon::SendOpen(player);
 
         for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
         {
@@ -187,7 +153,7 @@ private:
 
         Item* targetItem = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
         ItemTemplate const* targetTemplate = targetItem ? targetItem->GetTemplate() : nullptr;
-        std::vector<ItemTemplate const*> appearances = GetValidAppearances(player, targetTemplate, slot);
+        std::vector<ItemTemplate const*> appearances = Transmog::GetValidAppearances(player, targetTemplate, slot);
         uint32 currentFake = sTransmog->GetSlotAppearance(guid, slot);
 
         uint32 totalPages = (appearances.size() + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE;

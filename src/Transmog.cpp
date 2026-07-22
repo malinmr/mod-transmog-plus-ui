@@ -1,4 +1,5 @@
 #include "Transmog.h"
+#include <algorithm>
 
 // ==========================================
 // INSTANCE
@@ -159,4 +160,52 @@ uint32 Transmog::GetVisibleEntryForSlot(Player const* player, uint8 slot, Item c
 uint16 Transmog::GetVisibleItemIndex(uint8 slot)
 {
     return PLAYER_VISIBLE_ITEM_1_ENTRYID + (slot * 2);
+}
+
+// ==========================================
+// GET VALID APPEARANCES
+// ==========================================
+// Shared by the gossip UI (TransmogGossip.cpp) and the addon protocol
+// layer (TransmogAddonProtocol.cpp). Originally a file-local helper in
+// TransmogGossip.cpp; centralized here so both presentation layers query
+// the exact same collection/rule logic instead of maintaining two copies.
+
+std::vector<ItemTemplate const*> Transmog::GetValidAppearances(Player* player, ItemTemplate const* targetTemplate, uint8 slot)
+{
+    std::vector<ItemTemplate const*> result;
+    uint32 accountId = player->GetSession()->GetAccountId();
+
+    std::shared_lock<std::shared_mutex> lock(sTransmog->collectionMutex);
+    auto accountIt = sTransmog->collectionCache.find(accountId);
+    if (accountIt == sTransmog->collectionCache.end())
+        return result;
+
+    for (uint32 itemId : accountIt->second)
+    {
+        ItemTemplate const* sourceTemplate = sObjectMgr->GetItemTemplate(itemId);
+        if (!sourceTemplate)
+            continue;
+
+        if (targetTemplate)
+        {
+            if (TransmogRules_CanTransmogrifyItemWithItem(player, targetTemplate, sourceTemplate))
+                result.push_back(sourceTemplate);
+        }
+        else
+        {
+            if (TransmogRules_SuitableForTransmogrification(player, sourceTemplate) && TransmogRules_ItemFitsInSlot(sourceTemplate, slot))
+                result.push_back(sourceTemplate);
+        }
+    }
+
+    std::sort(result.begin(), result.end(), [](ItemTemplate const* a, ItemTemplate const* b)
+    {
+        int qa = 7 - a->Quality;
+        int qb = 7 - b->Quality;
+        if (qa != qb)
+            return qa < qb;
+        return a->Name1 < b->Name1;
+    });
+
+    return result;
 }

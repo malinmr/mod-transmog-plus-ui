@@ -16,6 +16,7 @@
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 #include <sstream>
 #include <shared_mutex>
 #include <mutex>
@@ -140,6 +141,11 @@ public:
     static std::string GetItemLink(uint32 entry, WorldSession* session);
     static std::string GetSlotGossipIcon(Player* player, uint8 slot);
     static uint16 GetVisibleItemIndex(uint8 slot);
+
+    // Shared appearance query used by both the gossip UI and the addon
+    // protocol layer so the two presentation layers can never disagree
+    // about what counts as a valid transmog source.
+    static std::vector<ItemTemplate const*> GetValidAppearances(Player* player, ItemTemplate const* targetTemplate, uint8 slot);
 };
 
 #define sTransmog Transmog::instance()
