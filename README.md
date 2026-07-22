@@ -20,7 +20,7 @@ Features:
 
    ```bash
    cd path/to/azerothcore/modules
-   git clone https://github.com/Stefan2102/mod-transmog-plus.git
+   git clone https://github.com/malinmr/mod-transmog-plus-ui.git
    ```
 
 2. Manually import the SQL files to the correct databases (`acore_characters` and `acore_world`).
