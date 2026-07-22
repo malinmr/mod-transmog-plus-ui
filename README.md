@@ -50,8 +50,8 @@ All prices, quality requirements, type restrictions, and requirement ignores are
 
 ## Credits
 
-[flekz-games](https://github.com/flekz-games) -> [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog)
-[Stefan2102](https://github.com/Stefan2102) -> [mod-transmog-plus](https://github.com/Stefan2102/mod-transmog-plus)
+[flekz-games](https://github.com/flekz-games) -> [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog).
+[Stefan2102](https://github.com/Stefan2102) -> [mod-transmog-plus](https://github.com/Stefan2102/mod-transmog-plus).
 
 ## License
 
