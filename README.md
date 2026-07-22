@@ -1,6 +1,10 @@
-# mod-transmog-plus
+# mod-transmog-plus-ui
 
 Slot-based transmogrification module for [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) based on [azerothcore/mod-transmog](https://github.com/azerothcore/mod-transmog). The main difference is that appearances are stored per `(player, equipment slot)` instead of per item GUID, so the look stays when you swap gear. Other players see the transmogged appearance through the standard visible-item update hooks.
+
+This fork uses the addon from [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog) to provide a better experience for the player. You will still be able to use the transmogrifier without the addon present, the standard gossip ui is used as fallback. Each slot has a "hidden" transmog template without the need to collect any item for it. 100% AI slop code!
+
+![Preview](preview.png)
 
 Features:
 
@@ -35,10 +39,19 @@ Features:
 
 All prices, quality requirements, type restrictions, and requirement ignores are configurable in `mod_transmog_plus.conf`. See the distributed config file for details.
 
+## Bugs
+
+- Icon glow border for pending transmog slots not working.
+
 ## Known Limitations
 
 - **Hidden slot icon:** When a slot is set to hidden, the character-sheet icon becomes invisible rather than showing an empty slot icon. This is a side effect of using a non-existent item entry as the hidden sentinel, which is needed to fix the unequip refresh bug.
 - **Set bonus counter:** Transmogging an item that belongs to an equipment set causes the client to show the wrong count (e.g. 5/6 instead of 6/6). The set bonus still functions correctly — the counter is a display-only issue.
+
+## Credits
+
+[flekz-games](https://github.com/flekz-games) -> [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog)
+[Stefan2102](https://github.com/Stefan2102) -> [mod-transmog-plus](https://github.com/Stefan2102/mod-transmog-plus)
 
 ## License
 
