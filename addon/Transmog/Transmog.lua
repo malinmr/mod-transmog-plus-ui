@@ -750,6 +750,7 @@ function Transmog:Reset(once)
 
 	TransmogFrameCurrencyText:Hide()
 	TransmogFrameCurrencyIcon:Hide()
+	TransmogFrameMoneyFrame:Hide()
 
     TransmogFramePlayerModel:SetUnit("player")
 
@@ -1676,17 +1677,11 @@ function Transmog:calculateCost(to)
 		
 		TransmogFrameCurrencyText:Hide()
 		TransmogFrameCurrencyIcon:Hide()
+		TransmogFrameMoneyFrame:Hide()
     else
 		self:aSend("CalculateCost:"..slots)
 		TransmogFrameApplyButton:Disable()
     end
-end
-
-function formatCurrency(amount)
-    local gold = math.floor(amount / 10000)
-    local silver = math.floor((amount - gold * 10000) / 100)
-    local copper = amount - gold * 10000 - silver * 100
-    return copper, silver, gold
 end
 
 function Transmog:updateCost(cost, tokenID, canPurchase)
@@ -1705,36 +1700,21 @@ function Transmog:updateCost(cost, tokenID, canPurchase)
 	end
 	
 	if cost > 0 then
-	
-		TransmogFrameCurrencyText:Show()
-		TransmogFrameCurrencyIcon:Show()
-		
+
 		if tokenID == 0 then
-			local copper, silver, gold = formatCurrency(cost)
-			local costText = ""
-			if gold > 0 then
-				costText = gold .. "g"
-			end
-			if silver > 0 then
-				if gold > 0 then
-					costText = costText .. " "
-				end
-				
-				costText = costText .. silver .. "s"
-			end
-			if copper > 0 then
-				if gold > 0 or silver > 0 then
-					costText = costText .. " "
-				end
-				
-				costText = costText .. copper .. "c"
-			end
-			
-			TransmogFrameCurrencyText:SetText(costText)
-			TransmogFrameCurrencyIcon:SetNormalTexture("Interface\\Icons\\inv_misc_coin_01")
-			TransmogFrameCurrencyIcon:SetPushedTexture("Interface\\Icons\\inv_misc_coin_01")
-			AddButtonOnEnterTextTooltip(TransmogFrameCurrencyIcon, "Money")
+			-- real path: AC's transmog module always sends tokenID 0 (no
+			-- token system) - use Blizzard's native money display (same
+			-- widget vendor/mail/AH frames use) instead of a hand-built string
+			TransmogFrameCurrencyText:Hide()
+			TransmogFrameCurrencyIcon:Hide()
+
+			TransmogFrameMoneyFrame:Show()
+			MoneyFrame_Update("TransmogFrameMoneyFrame", cost)
 		else
+			-- vestigial TBC item-token currency path, kept only so this
+			-- never errors if a future server ever sent a non-zero tokenID
+			TransmogFrameMoneyFrame:Hide()
+
 			local name, linkString, _, _, _, _, _, _, _, tex = GetItemInfo(tokenID)
 			if not name then
 				return
@@ -1742,11 +1722,17 @@ function Transmog:updateCost(cost, tokenID, canPurchase)
 			
 			local _, _, itemLink = TransmogFrame_Find(linkString, "(item:%d+:%d+:%d+:%d+)");
 			
+			TransmogFrameCurrencyText:Show()
+			TransmogFrameCurrencyIcon:Show()
 			TransmogFrameCurrencyText:SetText(cost)
 			TransmogFrameCurrencyIcon:SetNormalTexture(tex)
 			TransmogFrameCurrencyIcon:SetPushedTexture(tex)
 			AddButtonOnEnterTooltipFashion(TransmogFrameCurrencyIcon, itemLink)
 		end
+	else
+		TransmogFrameCurrencyText:Hide()
+		TransmogFrameCurrencyIcon:Hide()
+		TransmogFrameMoneyFrame:Hide()
 	end
 end
 

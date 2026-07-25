@@ -898,6 +898,16 @@
                 </Scripts>
             </Button>
 
+            <Frame name="$parentMoneyFrame" inherits="SmallMoneyFrameTemplate" hidden="true">
+                <Anchors>
+                    <Anchor point="RIGHT" relativeTo="$parentApplyButton" relativePoint="LEFT">
+                        <Offset>
+                            <AbsDimension x="4" y="0"/>
+                        </Offset>
+                    </Anchor>
+                </Anchors>
+            </Frame>
+
             <Button name="$parentCurrencyIcon" hidden="false" inherits="UIPanelButtonTemplate" text="">
                 <NormalTexture name="$parentNormalTexture">
                     <Size>
