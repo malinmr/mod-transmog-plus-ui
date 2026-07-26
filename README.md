@@ -10,6 +10,8 @@ Features:
 - Option to hide individual armor slots (helm, shoulders, chest, etc.).
 - Empty-slot pre-transmog — Allows queuing an appearance on a slot before equipping gear. The look is purely stored and will not render while the slot is empty; it automatically activates only when a compatible item is placed in that slot. Incompatible items will simply render normally.
 
+![Project Preview](assets/preview.png)
+
 ## Installation
 
 1. Place the module under the `modules/` folder of your AzerothCore source directory. You can clone it directly using git:
