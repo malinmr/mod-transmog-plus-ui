@@ -10,7 +10,10 @@ Features:
 - Option to hide individual armor slots (helm, shoulders, chest, etc.).
 - Empty-slot pre-transmog — Allows queuing an appearance on a slot before equipping gear. The look is purely stored and will not render while the slot is empty; it automatically activates only when a compatible item is placed in that slot. Incompatible items will simply render normally.
 
-![Project Preview](preview.png)
+This fork uses the addon from [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog) to provide a better experience for the player. You will still be able to use the transmogrifier without the addon present, the standard gossip ui is used as fallback. Each slot has a "hidden" transmog template without the need to collect any item for it. 100% AI slop code!
+
+![Preview](preview.png)
+
 
 ## Installation
 
@@ -18,7 +21,7 @@ Features:
 
    ```bash
    cd path/to/azerothcore/modules
-   git clone https://github.com/Stefan2102/mod-transmog-plus.git
+   git clone https://github.com/Stefan2102/mod-transmog-plus-ui.git
    ```
 
 2. Manually import the SQL files to the correct databases (`acore_characters` and `acore_world`).
@@ -32,6 +35,7 @@ Features:
    ```text
    .npc add 190012
    ```
+6. Optionally install the client addon. Duh.
 
 ## Configuration
 
@@ -41,6 +45,13 @@ All prices, quality requirements, type restrictions, and requirement ignores are
 
 - **Hidden slot icon:** When a slot is set to hidden, the character-sheet icon becomes invisible rather than showing an empty slot icon. This is a side effect of using a non-existent item entry as the hidden sentinel, which is needed to fix the unequip refresh bug.
 - **Set bonus counter:** Transmogging an item that belongs to an equipment set causes the client to show the wrong count (e.g. 5/6 instead of 6/6). The set bonus still functions correctly — the counter is a display-only issue.
+
+## Credits
+
+[flekz-games](https://github.com/flekz-games) -> [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog)
+[Stefan2102](https://github.com/Stefan2102) -> [mod-transmog-plus](https://github.com/Stefan2102/mod-transmog-plus)
+[flekz-games](https://github.com/flekz-games) -> [cmangos-transmog](https://github.com/flekz-games/cmangos-transmog).
+[Stefan2102](https://github.com/Stefan2102) -> [mod-transmog-plus](https://github.com/Stefan2102/mod-transmog-plus).
 
 ## License
 
