@@ -10,7 +10,7 @@ Features:
 - Option to hide individual armor slots (helm, shoulders, chest, etc.).
 - Empty-slot pre-transmog — Allows queuing an appearance on a slot before equipping gear. The look is purely stored and will not render while the slot is empty; it automatically activates only when a compatible item is placed in that slot. Incompatible items will simply render normally.
 
-![Project Preview](assets/preview.png)
+![Project Preview](preview.png)
 
 ## Installation
 
