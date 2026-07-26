@@ -185,23 +185,51 @@
         </Size>
         <Layers>
             <Layer level="ARTWORK">
-                <FontString name="$parentCollectedStatus" inherits="GameFontHighlightSmall" text="45/150">
+                <FontString name="$parentCollectedStatus" inherits="GameFontHighlightSmall" text="45/150"
+                            justifyH="CENTER" justifyV="MIDDLE">
                     <Size>
                         <AbsDimension x="128" y="0"/>
                     </Size>
+                    <Anchors>
+                        <Anchor point="CENTER">
+                            <Offset>
+                                <AbsDimension x="0" y="0"/>
+                            </Offset>
+                        </Anchor>
+                    </Anchors>
+                    <Color r="1.0" g="1.0" b="1.0"/>
                 </FontString>
             </Layer>
             <Layer level="BORDER">
-                <Texture name="$parentFillBar">
+                <Texture name="$parentFillBar" file="Interface\TargetingFrame\UI-StatusBar">
                     <Size>
-                        <AbsDimension x="0" y="15"/>
+                        <AbsDimension x="0" y="11"/>
                     </Size>
-                    <Color r="1.0" g="1.0" b="1.0" a="0.5"/>
+                    <Anchors>
+                        <Anchor point="TOPLEFT">
+                            <Offset>
+                                <AbsDimension x="3" y="-2"/>
+                            </Offset>
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0.0" g="0.6" b="0.0" a="1.0"/>
                 </Texture>
             </Layer>
             <Layer level="BACKGROUND">
                 <Texture name="$parentBackground">
-                    <Color r="1.0" g="1.0" b="1.0" a="0.2"/>
+                    <Anchors>
+                        <Anchor point="TOPLEFT">
+                            <Offset>
+                                <AbsDimension x="3" y="-2"/>
+                            </Offset>
+                        </Anchor>
+                        <Anchor point="BOTTOMRIGHT">
+                            <Offset>
+                                <AbsDimension x="-3" y="2"/>
+                            </Offset>
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0.0" g="0.0" b="0.0" a="0.85"/>
                 </Texture>
             </Layer>
         </Layers>
@@ -226,7 +254,7 @@
             </Button>
         </Frames>
         <BarTexture name="$parentBar" file="Interface\PaperDollInfoFrame\UI-Character-Skills-Bar"/>
-        <BarColor r="0.25" g="0.25" b="0.75"/>
+        <BarColor r="0.0" g="0.0" b="0.0"/>
     </StatusBar>
 
     <Button name="TransmogPlayerSlot" virtual="true" inherits="UIPanelButtonTemplate" topLevel="true">
@@ -856,7 +884,7 @@
             </Button>
 
             <StatusBar name="$parentCollected" inherits="TransmogCollectedStatusBarTemplate" minValue="0" maxValue="1"
-                       defaultValue="1" id="1">
+                       defaultValue="0" id="1">
                 <Anchors>
                     <Anchor point="TOPLEFT">
                         <Offset>

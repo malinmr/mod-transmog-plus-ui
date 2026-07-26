@@ -65,6 +65,7 @@ Transmog.currentPage = 1
 Transmog.totalPages = 1
 Transmog.ipp = 15
 Transmog.numTransmogs = {}
+Transmog.totalPossible = {}
 Transmog.transmogDataFromServer = {}
 Transmog.transmogStatusFromServer = {}
 Transmog.transmogStatusToServer = {}
@@ -403,32 +404,43 @@ Transmog:SetScript("OnEvent", function()
 
 				if TransmogFrame_Find(message, "AvailableTransmogs", 1, true) then
 
-					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:start
-					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:id1:id2:id3...
-					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:end
-					
+					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:total:start
+					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:total:id1:id2:id3...
+					--AvailableTransmogs:slot:itemClass+itemSubClass:amount:total:end
+					--
+					-- amount = how many collected items follow (chunk-count sanity value,
+					--          NOT a "total possible" figure -- see server-side comment
+					--          in TransmogAddonProtocol.cpp)
+					-- total  = how many items exist in the whole item store that could
+					--          ever be a valid appearance here, collected or not
+
 					local ex = TransmogFrame_Explode(message, ":")
 					
 					local slot = TransmogFrame_ToNumber(ex[2])+1
 					local itemClass = TransmogFrame_ToNumber(ex[3])
 					local amount = TransmogFrame_ToNumber(ex[4])
+					local total = TransmogFrame_ToNumber(ex[5])
 
 					if not Transmog.numTransmogs[slot] then
 						Transmog.numTransmogs[slot] = {}
 					end
+					if not Transmog.totalPossible[slot] then
+						Transmog.totalPossible[slot] = {}
+					end
 
 					Transmog.numTransmogs[slot][itemClass] = amount
+					Transmog.totalPossible[slot][itemClass] = total
 
-					if TransmogFrame_Find(ex[5], "start", 1, true) then
+					if TransmogFrame_Find(ex[6], "start", 1, true) then
 						if not Transmog.transmogDataFromServer[slot] then
 							Transmog.transmogDataFromServer[slot] = {}
 						end
 						Transmog.transmogDataFromServer[slot][itemClass] = {}
-					elseif TransmogFrame_Find(ex[5], "end", 1, true) then
+					elseif TransmogFrame_Find(ex[6], "end", 1, true) then
 						Transmog:prepareAvailableTransmogs(slot, itemClass)
 					else
 						for i, itemID in ipairs(ex) do
-							if i > 4 then
+							if i > 5 then
 								itemID = TransmogFrame_ToNumber(itemID)
 								if itemID ~= 0 then
 									Transmog:cacheItem(itemID)
@@ -772,17 +784,39 @@ function Transmog:aSend(data)
 end
 
 function Transmog:setProgressBar(collected, possible)
-    --TransmogFrameCollectedCollectedStatus:SetText(collected .. "/" .. possible)
-	TransmogFrameCollectedCollectedStatus:SetText("Collected: " .. collected)
+    collected = collected or 0
+    local displayPossible = possible or 0
 
-    --local fillBarWidth = (collected / possible) * TransmogFrameCollected:GetWidth();
-	local fillBarWidth = 0;
-    TransmogFrameCollectedFillBar:SetPoint("TOPRIGHT", TransmogFrameCollected, "TOPLEFT", fillBarWidth, 0);
-    TransmogFrameCollectedFillBar:Show();
+    -- avoid divide-by-zero when a slot/category has no known total yet;
+    -- doesn't affect the displayed label, only the fill math
+    local safePossible = displayPossible
+    if safePossible == 0 then
+        safePossible = 1
+    end
+    if collected > safePossible then
+        collected = safePossible
+    end
 
-    TransmogFrameCollected:SetStatusBarColor(0.0, 0.0, 0.0, 0.5);
-    TransmogFrameCollectedBackground:SetVertexColor(0.0, 0.0, 0.0, 0.5);
-    TransmogFrameCollectedFillBar:SetVertexColor(0.0, 1.0, 0.0, 0.5);
+    TransmogFrameCollectedCollectedStatus:SetText(collected .. "/" .. displayPossible)
+
+    -- this element inherits StatusBar and has its OWN native fill separate
+    -- from the manual green overlay below; pin it to 0 so its BarColor
+    -- never renders as a rim around/behind our overlay
+    TransmogFrameCollected:SetMinMaxValues(0, 1)
+    TransmogFrameCollected:SetValue(0)
+
+    local innerInset = 3
+    local barWidth = TransmogFrameCollected:GetWidth() - (innerInset * 2)
+    local fillBarWidth = (collected / safePossible) * barWidth
+    if fillBarWidth < 0.01 then
+        fillBarWidth = 0.01 -- SetWidth(0) throws in some clients, so clamp to a hairline
+    end
+
+    TransmogFrameCollectedFillBar:SetWidth(fillBarWidth)
+    TransmogFrameCollectedFillBar:Show()
+
+    TransmogFrameCollectedBackground:SetVertexColor(0.0, 0.0, 0.0, 0.85)
+    TransmogFrameCollectedFillBar:SetVertexColor(0.0, 0.6, 0.0, 1.0)
 
     TransmogFrameCollected:Show()
 end
@@ -891,7 +925,7 @@ function Transmog:renderAvailableTransmogs(slot, itemClass)
     self:hideItems(true)
     self:hideItemBorders()
 	
-	self:setProgressBar(self:tableSize(self.transmogDataFromServer[slot][itemClass]), self.numTransmogs[slot][itemClass])
+	self:setProgressBar(self:tableSize(self.transmogDataFromServer[slot][itemClass]), self.totalPossible[slot][itemClass])
     if self:tableSize(self.transmogDataFromServer[slot][itemClass]) == 0 then
         TransmogFrameNoTransmogs:Show()
     end

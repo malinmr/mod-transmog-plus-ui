@@ -98,9 +98,9 @@ namespace TransmogAddon
         SendToClient(player, "TransmogStatus:" + std::to_string(count) + out.str());
     }
 
-    // "AvailableTransmogs:<slot>:<bucket>:<amount>:start"
-    // "AvailableTransmogs:<slot>:<bucket>:<amount>:<id1>:<id2>:..."   (chunked)
-    // "AvailableTransmogs:<slot>:<bucket>:<amount>:end"
+    // "AvailableTransmogs:<slot>:<bucket>:<amount>:<total>:start"
+    // "AvailableTransmogs:<slot>:<bucket>:<amount>:<total>:<id1>:<id2>:..."   (chunked)
+    // "AvailableTransmogs:<slot>:<bucket>:<amount>:<total>:end"
     //
     // The bucket MUST equal what the addon independently computes for the
     // currently equipped item in that slot: Transmog.currentTransmogItemClass
@@ -109,6 +109,17 @@ namespace TransmogAddon
     // directly onto WoW's real ITEM_CLASS_*/ITEM_SUBCLASS_* values, which are
     // exactly ItemTemplate::Class/SubClass here -- so bucket must be their sum,
     // not an arbitrary constant, or the client's table lookup finds nothing.
+    //
+    // <amount> is how many collected appearances follow (i.e. how many items
+    // the player has actually unlocked for this bucket) -- it is NOT a
+    // "total possible" figure, it's just the size of the id list that
+    // follows, used by the client to validate it received every chunk.
+    // <total> is the new field: how many items exist in the whole item store
+    // that could ever be a valid transmog source here, collected or not.
+    // It's computed with the exact same matching rules as <amount>'s list
+    // (see Transmog::GetTotalPossibleAppearances), just scanning the full
+    // item store instead of the player's collection, so the two numbers are
+    // always comparable as a genuine "collected/total" pair.
     void SendAvailableForSlot(Player* player, uint8 slot)
     {
         Item* targetItem = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
@@ -117,8 +128,9 @@ namespace TransmogAddon
 
         std::vector<ItemTemplate const*> appearances = Transmog::GetValidAppearances(player, targetTemplate, slot);
         uint32 amount = static_cast<uint32>(appearances.size());
+        uint32 total = Transmog::GetTotalPossibleAppearances(player, targetTemplate, slot);
 
-        std::string header = "AvailableTransmogs:" + std::to_string(uint32(slot)) + ":" + std::to_string(bucket) + ":" + std::to_string(amount) + ":";
+        std::string header = "AvailableTransmogs:" + std::to_string(uint32(slot)) + ":" + std::to_string(bucket) + ":" + std::to_string(amount) + ":" + std::to_string(total) + ":";
 
         SendToClient(player, header + "start");
 

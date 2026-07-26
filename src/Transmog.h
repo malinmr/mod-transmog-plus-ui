@@ -146,6 +146,16 @@ public:
     // protocol layer so the two presentation layers can never disagree
     // about what counts as a valid transmog source.
     static std::vector<ItemTemplate const*> GetValidAppearances(Player* player, ItemTemplate const* targetTemplate, uint8 slot);
+
+    // Count of ALL items that could ever be a valid transmog source for this
+    // slot/target -- collected or not. Used for the addon's "collected/total"
+    // progress bar. Reuses the exact same matching rules as GetValidAppearances
+    // (TransmogRules_CanTransmogrifyItemWithItem / SuitableForTransmogrification)
+    // so numerator and denominator can never silently disagree about what
+    // counts, but scans the full item store instead of the player's
+    // collection. See TransmogTotals.cpp for the per-slot cache that keeps
+    // this affordable.
+    static uint32 GetTotalPossibleAppearances(Player* player, ItemTemplate const* targetTemplate, uint8 slot);
 };
 
 #define sTransmog Transmog::instance()
