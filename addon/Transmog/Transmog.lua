@@ -1220,7 +1220,7 @@ function Transmog:renderAvailableTransmogs(slot, itemClass)
     end
 
     if self.currentTransmogSlotName then
-        getglobal(self.currentTransmogSlotName .. 'BorderSelected'):Show()
+        self:ShowPendingGlow(self.currentTransmogSlotName)
     end
 
 end
@@ -1531,6 +1531,7 @@ function Transmog_Try(itemId, slotName, newReset)
                         getglobal(frame:GetName() .. 'BorderHi'):Show()
                         getglobal(frame:GetName() .. 'AutoCast'):SetAlpha(0.3)
                         -- disabled: AutoCast glow model doesn't reliably respect SetAlpha and washes out the icon; BorderHi alone conveys pending-change state
+                        Transmog:ShowPendingGlow(frame:GetName())
 
                         Transmog.transmogStatusToServer[Transmog.invTypes[Transmog.availableSets[setIndex]['itemsExtended'][setItemId]['slot']]] = setItemId
 
@@ -1539,6 +1540,7 @@ function Transmog_Try(itemId, slotName, newReset)
                 else
                     getglobal(frame:GetName() .. 'BorderHi'):Hide()
                     getglobal(frame:GetName() .. 'AutoCast'):Hide()
+                    Transmog:HidePendingGlow(frame:GetName())
                 end
 
             end
@@ -1563,6 +1565,7 @@ function Transmog_Try(itemId, slotName, newReset)
 
         getglobal(slotName .. 'BorderHi'):Hide()
         getglobal(slotName .. 'AutoCast'):Hide()
+        Transmog:HidePendingGlow(slotName)
 
         if Transmog.transmogStatusFromServer[InventorySlotId] ~= Transmog.transmogStatusToServer[InventorySlotId] then
             getglobal(slotName .. 'AutoCast'):SetAlpha(0.3)
@@ -1591,9 +1594,11 @@ function Transmog_Try(itemId, slotName, newReset)
 
     if itemId == Transmog:IDFromLink(GetInventoryItemLink('player', Transmog.currentTransmogSlot)) then
         getglobal(Transmog.currentTransmogSlotName .. 'BorderHi'):Hide()
+        Transmog:HidePendingGlow(Transmog.currentTransmogSlotName)
         Transmog.transmogStatusToServer[Transmog.currentTransmogSlot] = 0
     else
         getglobal(Transmog.currentTransmogSlotName .. 'BorderHi'):Show()
+        Transmog:ShowPendingGlow(Transmog.currentTransmogSlotName)
         Transmog.transmogStatusToServer[Transmog.currentTransmogSlot] = itemId
     end
 
@@ -1785,19 +1790,59 @@ function Transmog:HidePlayerItemsAnimation()
     RangedSlotAutoCast:Hide()
 end
 
+-- Pending-change glow, take 3 (session 5): using Blizzard's real native
+-- AutoCastShineTemplate (confirmed present in actual 3.3.5 client source -
+-- SpellBookFrame.xml inherits it as SpellBookShineTemplate for the spellbook's
+-- own autocast icon) + its AutoCastShine_AutoCastStart/Stop API, instead of a
+-- static texture. This is a DIFFERENT, newer system than Vanilla's raw
+-- Model-based PetActionButton AutoCast that caused bug 6A - it's a proper
+-- template with its own start/stop lifecycle functions. Still using the
+-- proven-working standalone-frame architecture from take 2 (NOT a child of
+-- TransmogPlayerSlot's XML Layers) since that's what's confirmed to actually
+-- render on this button type.
+Transmog.pendingGlowFrames = {}
+
+function Transmog:GetPendingGlowFrame(slotName)
+    if not self.pendingGlowFrames[slotName] then
+        local anchor = getglobal(slotName)
+        twfdebug("GetPendingGlowFrame creating for " .. slotName .. " anchor exists: " .. tostring(anchor ~= nil))
+        local glow = CreateFrame("Frame", "Transmog" .. slotName .. "PendingGlow", anchor, "AutoCastShineTemplate")
+        glow:SetFrameStrata("HIGH")
+        glow:SetWidth(30) -- Blizzard's own default size for this template (SpellBookShineTemplate uses 30x30) - 48 rendered way oversized for a ~36px slot icon
+        glow:SetHeight(30)
+        glow:SetPoint("CENTER", anchor, "CENTER", -3, 2) -- same offset BorderSelected/BorderHi use in XML
+        glow:Hide()
+        twfdebug("GetPendingGlowFrame created " .. glow:GetName() .. " strata: " .. glow:GetFrameStrata() .. " parent: " .. tostring(glow:GetParent():GetName()))
+        self.pendingGlowFrames[slotName] = glow
+    end
+    return self.pendingGlowFrames[slotName]
+end
+
+function Transmog:ShowPendingGlow(slotName)
+    local glow = self:GetPendingGlowFrame(slotName)
+    AutoCastShine_AutoCastStart(glow, 1, 0.82, 0.1) -- gold tint matching the rest of the pending-change color scheme
+    glow:Show()
+    local x, y = glow:GetCenter()
+    twfdebug("ShowPendingGlow " .. slotName .. " IsVisible: " .. tostring(glow:IsVisible()) .. " IsShown: " .. tostring(glow:IsShown())
+        .. " GetAlpha: " .. tostring(glow:GetAlpha())
+        .. " width: " .. tostring(glow:GetWidth()) .. " height: " .. tostring(glow:GetHeight())
+        .. " center: " .. tostring(x) .. "," .. tostring(y) .. " strata: " .. glow:GetFrameStrata()
+        .. " frameLevel: " .. tostring(glow:GetFrameLevel()))
+end
+
+function Transmog:HidePendingGlow(slotName)
+    if self.pendingGlowFrames[slotName] then
+        AutoCastShine_AutoCastStop(self.pendingGlowFrames[slotName])
+        self.pendingGlowFrames[slotName]:Hide()
+        twfdebug("HidePendingGlow " .. slotName)
+    end
+end
+
 function Transmog:hidePlayerItemsBorders()
-    HeadSlotBorderSelected:Hide()
-    ShoulderSlotBorderSelected:Hide()
-    BackSlotBorderSelected:Hide()
-    ChestSlotBorderSelected:Hide()
-    WristSlotBorderSelected:Hide()
-    HandsSlotBorderSelected:Hide()
-    WaistSlotBorderSelected:Hide()
-    LegsSlotBorderSelected:Hide()
-    FeetSlotBorderSelected:Hide()
-    MainHandSlotBorderSelected:Hide()
-    SecondaryHandSlotBorderSelected:Hide()
-    RangedSlotBorderSelected:Hide()
+    for slotName, glow in pairs(self.pendingGlowFrames) do
+        AutoCastShine_AutoCastStop(glow)
+        glow:Hide()
+    end
 end
 
 function Transmog:LockPlayerItems()
@@ -2038,8 +2083,9 @@ end
 
 function Transmog_ChangePage(dir)
     Transmog.currentPage = Transmog.currentPage + dir
+    PlaySound("igAbiliityPageTurn") -- same sound the spellbook uses for page navigation (SpellBookPrevPageButton_OnClick/SpellBookNextPageButton_OnClick) - yes, "Abiliity" is really how Blizzard spelled the sound name
     if Transmog.tab == 'items' then
-        Transmog:renderAvailableTransmogs(Transmog.currentTransmogSlot)
+        Transmog:renderAvailableTransmogs(Transmog.currentTransmogSlot, Transmog.currentTransmogItemClass)
     else
         Transmog_switchTab(Transmog.tab)
     end
@@ -2767,11 +2813,13 @@ function Transmog_LoadOutfit(self, outfit)
                     getglobal(frame:GetName() .. 'BorderHi'):Show()
                     getglobal(frame:GetName() .. 'AutoCast'):SetAlpha(0.3)
                     -- disabled: AutoCast glow model doesn't reliably respect SetAlpha and washes out the icon; BorderHi alone conveys pending-change state
+                    Transmog:ShowPendingGlow(frame:GetName())
                 end
 
                 if itemID == 0 or not hasItemEquipped then
                     getglobal(frame:GetName() .. 'BorderHi'):Hide()
                     getglobal(frame:GetName() .. 'AutoCast'):Hide()
+                    Transmog:HidePendingGlow(frame:GetName())
                 end
 
             end
