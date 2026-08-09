@@ -739,6 +739,7 @@ function Transmog_OnHide()
     Transmog.currentTransmogSlotName = nil
     Transmog.currentTransmogSlot = nil
     Transmog.currentOutfit = nil
+    Transmog:RefreshSelectedSlotBorder()
     TransmogFrameSaveOutfit:Disable()
     TransmogFrameDeleteOutfit:Disable()
     UIDropDownMenu_SetText(TransmogFrameOutfits, "Outfits")
@@ -1219,9 +1220,13 @@ function Transmog:renderAvailableTransmogs(slot, itemClass)
         self:hidePagination()
     end
 
-    if self.currentTransmogSlotName then
-        self:ShowPendingGlow(self.currentTransmogSlotName)
-    end
+    -- Was: unconditionally showing glow on whatever slot is currently
+    -- selected, regardless of whether that slot actually has a pending
+    -- change - and never re-checking any OTHER slot, so switching slots
+    -- looked like the glow "moved" to the new selection instead of staying
+    -- on every slot that genuinely has a pending transmog. Recompute from
+    -- the real diff for every slot instead.
+    self:RefreshAllPendingGlows()
 
 end
 
@@ -1721,6 +1726,11 @@ function Transmog:calculateCost(to)
 		self:aSend("CalculateCost:"..slots)
 		TransmogFrameApplyButton:Disable()
     end
+
+    -- Keep glow in sync with the real pending-change diff after every
+    -- state-changing action that routes through here (Try, sets, reset,
+    -- revert, apply) - not just the slot currently being edited.
+    self:RefreshAllPendingGlows()
 end
 
 function Transmog:updateCost(cost, tokenID, canPurchase)
@@ -1838,11 +1848,34 @@ function Transmog:HidePendingGlow(slotName)
     end
 end
 
-function Transmog:hidePlayerItemsBorders()
-    for slotName, glow in pairs(self.pendingGlowFrames) do
-        AutoCastShine_AutoCastStop(glow)
-        glow:Hide()
+-- Recomputes pending-change glow for EVERY slot from the authoritative
+-- transmogStatusFromServer/transmogStatusToServer diff, rather than only
+-- ever touching the single slot currently being edited. This is the fix for
+-- "glow only shows on the slot I'm selecting a preset for, doesn't stay on
+-- other slots that already have a pending change" - the old code paths only
+-- ever called ShowPendingGlow/HidePendingGlow for Transmog.currentTransmogSlotName,
+-- so switching slots (or the old hidePlayerItemsBorders wipe below) lost the
+-- glow on every other slot with a real pending change. Call this any time
+-- transmogStatusToServer changes or the selected slot changes, instead of
+-- hand-toggling a single slot's glow.
+function Transmog:RefreshAllPendingGlows()
+    for slotName, InventorySlotId in pairs(self.inventorySlots) do
+        if self.transmogStatusFromServer[InventorySlotId] ~= self.transmogStatusToServer[InventorySlotId] then
+            self:ShowPendingGlow(slotName)
+        else
+            self:HidePendingGlow(slotName)
+        end
     end
+end
+
+function Transmog:hidePlayerItemsBorders()
+    -- NOTE: despite the name, this never touched the BorderHi/BorderSelected
+    -- textures - it only ever stopped/hid pending-change glow. It used to do
+    -- that unconditionally for EVERY slot (wiping glow on slots that still
+    -- had a real pending change, just because the user selected a different
+    -- slot). Now delegates to RefreshAllPendingGlows() so glow reflects the
+    -- real per-slot pending state instead of being blindly cleared.
+    self:RefreshAllPendingGlows()
 end
 
 function Transmog:LockPlayerItems()
@@ -1947,6 +1980,21 @@ function Transmog:ItemSubclassStrToNum(itemSubclassStr)
 	return itemSubclass
 end
 
+-- $parentBorderSelected (border_2, the full gold border for "this is the
+-- slot you clicked on") was defined in the XML but never Shown/Hidden
+-- anywhere in Lua - dead texture, permanently hidden="true". Distinct from
+-- $parentBorderHighlight (hover-only, now fixed) and $parentBorderHi
+-- (pending-change indicator): this one should track Transmog.currentTransmogSlotName.
+function Transmog:RefreshSelectedSlotBorder()
+    for slotName, _ in pairs(self.inventorySlots) do
+        if slotName == self.currentTransmogSlotName then
+            getglobal(slotName .. 'BorderSelected'):Show()
+        else
+            getglobal(slotName .. 'BorderSelected'):Hide()
+        end
+    end
+end
+
 function selectTransmogSlot(InventorySlotId, slotName)
 
 	twfdebug("selectTransmogSlot slot: " .. InventorySlotId)
@@ -1965,6 +2013,7 @@ function selectTransmogSlot(InventorySlotId, slotName)
         Transmog.currentTransmogSlotName = nil
         Transmog.currentTransmogSlot = nil
 		Transmog.currentTransmogItemClass = nil
+        Transmog:RefreshSelectedSlotBorder()
         return true
     end
 
@@ -1978,6 +2027,7 @@ function selectTransmogSlot(InventorySlotId, slotName)
     Transmog.currentPage = 1
     Transmog.currentTransmogSlotName = slotName
     Transmog.currentTransmogSlot = InventorySlotId
+    Transmog:RefreshSelectedSlotBorder()
 
     if Transmog.tab == 'sets' then
         Transmog_switchTab('items')

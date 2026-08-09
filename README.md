@@ -14,6 +14,9 @@ This fork uses the addon from [cmangos-transmog](https://github.com/flekz-games/
 
 ![Preview](preview.png)
 
+Also comes with a collection addon that swaps the rdf tool for a transmog collection.
+
+![Preview](preview2.png)
 
 ## Installation
 

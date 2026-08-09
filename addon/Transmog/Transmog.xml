@@ -294,7 +294,7 @@
                 </Anchor>
             </Anchors>
         </PushedTexture>
-        <HighlightTexture name="$parentNormalTexture"/>
+        <HighlightTexture name="$parentBorderHighlight"/>
         <Size>
             <AbsDimension x="32" y="32"/>
         </Size>
@@ -378,18 +378,6 @@
                 </Texture>
             </Layer>
             <Layer level="HIGHLIGHT">
-                <Texture name="$parentRevert" hidden="true" file="Interface\AddOns\Transmog\TransmogFrame\revert">
-                    <Size>
-                        <AbsDimension x="16" y="16"/>
-                    </Size>
-                    <Anchors>
-                        <Anchor point="TOPRIGHT">
-                            <Offset>
-                                <AbsDimension x="5" y="10"/>
-                            </Offset>
-                        </Anchor>
-                    </Anchors>
-                </Texture>
                 <Texture name="$parentBorderHighlight" file="Interface\AddOns\Transmog\TransmogFrame\border_3">
                     <Size>
                         <AbsDimension x="48" y="48"/>
@@ -431,6 +419,30 @@
                     </Anchor>
                 </Anchors>
             </Model>
+            <!-- Was a plain <Texture> in the HIGHLIGHT layer above - textures
+                 can never receive mouse input in WoW's frame XML, so the icon
+                 rendered but clicking it did nothing. Now a real child Button
+                 in the same spot, wired to the same reset action right-click
+                 on the slot already performs (see OnMouseDown below). -->
+            <Button name="$parentRevert" hidden="true" frameLevel="10">
+                <Size>
+                    <AbsDimension x="16" y="16"/>
+                </Size>
+                <Anchors>
+                    <Anchor point="TOPRIGHT">
+                        <Offset>
+                            <AbsDimension x="5" y="10"/>
+                        </Offset>
+                    </Anchor>
+                </Anchors>
+                <NormalTexture file="Interface\AddOns\Transmog\TransmogFrame\revert"/>
+                <HighlightTexture file="Interface\AddOns\Transmog\TransmogFrame\revert" alphaMode="ADD"/>
+                <Scripts>
+                    <OnClick>
+                        Transmog_Try(0, this:GetParent():GetName(), 'newReset');
+                    </OnClick>
+                </Scripts>
+            </Button>
         </Frames>
         <Scripts>
             <OnMouseDown>
