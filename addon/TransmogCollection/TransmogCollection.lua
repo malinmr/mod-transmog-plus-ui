@@ -90,6 +90,20 @@ local resetButton = CreateCollectionButton("ResetButton", "Reset Changes", Trans
 local undressButton = CreateCollectionButton("UndressButton", "Undress", TransmogCollection_Undress)
 local hideUIButton = CreateCollectionButton("HideUIButton", "Hide UI", TransmogCollection_ToggleUI)
 
+-- Row was falling short of the track's right edge by ~16px (see prior
+-- conversation). First attempt added all 16px to just Reset Changes'
+-- width - technically correct for the FINAL right edge position, but
+-- since these three are LEFT-anchored in a chain (each one's RIGHT edge
+-- is what the next one anchors to), only that one button's own gap grew
+-- visibly, leaving Hide UI<->Undress and Undress<->Reset looking
+-- mismatched. Spreading the same 16px evenly across all three instead -
+-- each button contributes 16/3 to the total rightward shift, so every
+-- gap grows by the same amount and stays visually consistent.
+local EXTRA_WIDTH_PER_BUTTON = 16 / 3
+for _, btn in ipairs({ hideUIButton, undressButton, resetButton }) do
+    btn:SetWidth(btn:GetWidth() + EXTRA_WIDTH_PER_BUTTON)
+end
+
 -- Flush to the frame's own left edge (that yellow/gray area is just
 -- static background art, not a real widget, so there's nothing to
 -- anchor to there) - x=16 matches the left padding the base addon's own
@@ -97,7 +111,14 @@ local hideUIButton = CreateCollectionButton("HideUIButton", "Hide UI", TransmogC
 -- it still needs nudging.
 hideUIButton:SetPoint("BOTTOMLEFT", TransmogFrame, "BOTTOMLEFT", 16, 9)
 undressButton:SetPoint("LEFT", hideUIButton, "RIGHT", -2, 0)
-resetButton:SetPoint("LEFT", undressButton, "RIGHT", -2, 0)
+-- Measured directly off a screenshot: Hide UI<->Undress gap was ~12px,
+-- Undress<->Reset was ~17px - pulled Reset 5px closer to Undress to match.
+-- That ended up a little too tight. Loosening it back by 3px, but the
+-- right-side ending position was already good, so shrink Reset's own
+-- width by the same 3px to compensate - keeps its right edge fixed in
+-- place while only the left edge (the gap to Undress) moves.
+resetButton:SetWidth(resetButton:GetWidth() - 3)
+resetButton:SetPoint("LEFT", undressButton, "RIGHT", -4, 0)
 
 local collectionButtons = { hideUIButton, undressButton, resetButton }
 
@@ -143,6 +164,7 @@ hooksecurefunc(TransmogFrameCurrencyText, "Show", function() HideWhileBrowsing(T
 TransmogFrame:HookScript("OnShow", function()
     if browseOnlyMode then
         TransmogFramePortrait:SetTexture(COLLECTION_PORTRAIT_ICON)
+        TransmogFrameTitleText:SetText("Collection")
         TransmogFrameApplyButton:Hide()
         TransmogFrameMoneyFrame:Hide()
         TransmogFrameCurrencyIcon:Hide()
@@ -151,6 +173,10 @@ TransmogFrame:HookScript("OnShow", function()
             btn:Show()
         end
     else
+        -- Base addon never sets TitleText dynamically either (grepped),
+        -- same story as the Apply button below - restore it explicitly or
+        -- it stays stuck on "Collection" forever after the first browse.
+        TransmogFrameTitleText:SetText("Transmogrify")
         -- Base addon only ever Enable()/Disable()s this button, it never
         -- Show()s it again itself - so without this, once browse mode had
         -- hidden it a single time, it stayed hidden forever after, even
